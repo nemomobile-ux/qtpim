@@ -46,70 +46,20 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonValue>
 
-#include <QTextCodec>
-
 #include "qversitdocument.h"
 
 QT_BEGIN_NAMESPACE_VERSIT
 
-QTextCodec* VersitUtils::m_previousCodec = 0;
 QList<QByteArrayMatcher>* VersitUtils::m_newlineList = 0;
 QByteArray VersitUtils::m_encodingMap[256];
 QBasicMutex VersitUtils::m_staticLock;
 
 /*!
- * Encode \a ch with \a codec, without adding an byte-order mark
- */
-QByteArray VersitUtils::encode(char ch, QTextCodec* codec)
-{
-    changeCodec(codec);
-    return m_encodingMap[(int)ch];
-}
-
-/*!
- * Encode \a ba with \a codec, without adding an byte-order mark.  \a ba is interpreted as ASCII
- */
-QByteArray VersitUtils::encode(const QByteArray& ba, QTextCodec* codec)
-{
-    QTextCodec::ConverterState state(QTextCodec::IgnoreHeader);
-    return codec->fromUnicode(QString::fromLatin1(ba.data()).data(), ba.length(), &state);
-}
-
-/*!
  * Returns the list of DOS, UNIX and Mac newline characters for \a codec.
  */
-QList<QByteArrayMatcher>* VersitUtils::newlineList(QTextCodec* codec)
+QList<QByteArrayMatcher>* VersitUtils::newlineList()
 {
-    changeCodec(codec);
     return m_newlineList;
-}
-
-/*!
- * Update the cached tables of pregenerated encoded text with \a codec.
- */
-void VersitUtils::changeCodec(QTextCodec* codec) {
-    QMutexLocker readWriterLocker(&VersitUtils::m_staticLock);
-
-    if (VersitUtils::m_newlineList != 0 && codec == VersitUtils::m_previousCodec)
-        return;
-
-    // Build m_encodingMap
-    QChar qch;
-    QTextCodec::ConverterState state(QTextCodec::IgnoreHeader);
-    for (int c = 0; c < 256; c++) {
-        qch = QLatin1Char(c);
-        m_encodingMap[c] = codec->fromUnicode(&qch, 1, &state);
-    }
-
-    // Build m_newlineList
-    if (m_newlineList != 0)
-        delete m_newlineList;
-    m_newlineList = new QList<QByteArrayMatcher>;
-    m_newlineList->append(QByteArrayMatcher(encode("\r\n", codec)));
-    m_newlineList->append(QByteArrayMatcher(encode("\n", codec)));
-    m_newlineList->append(QByteArrayMatcher(encode("\r", codec)));
-
-    m_previousCodec = codec;
 }
 
 /*!

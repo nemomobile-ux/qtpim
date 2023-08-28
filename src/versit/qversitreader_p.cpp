@@ -43,8 +43,6 @@
 #include <QtCore/qbuffer.h>
 #include <QtCore/qvariant.h>
 
-#include <QTextCodec>
-
 #include "qversitutils_p.h"
 
 QT_BEGIN_NAMESPACE_VERSIT
@@ -66,58 +64,17 @@ QHash<QPair<QVersitDocument::VersitType,QString>, QVersitProperty::ValueType>*
   The isCodecCertain constructor parameter/getter can be used by the client to indicate whether
   the codec supplied is known for sure, or if it was a guess.
  */
-
 /*!
   Constructs a LineReader that reads from the given \a device using the given \a codec.
   If the \a codec is null, it is guessed at by sniffing the first few bytes of the input.
   */
-LineReader::LineReader(QIODevice* device, QTextCodec *codec)
+LineReader::LineReader(QIODevice* device)
     : mDevice(device),
-    mCodec(codec),
     mIsCodecUtf8Compatible(false),
     mChunkSize(10000), // Read 10kB at a time
     mOdometer(0),
     mSearchFrom(0)
 {
-    if (!mCodec) {
-        static QTextCodec* utf16be = QTextCodec::codecForName("UTF-16BE");
-        static QTextCodec* utf16le = QTextCodec::codecForName("UTF-16LE");
-        static QTextCodec* utf32be = QTextCodec::codecForName("UTF-32BE");
-        static QTextCodec* utf32le = QTextCodec::codecForName("UTF-32LE");
-        static const QByteArray beginUtf16be(VersitUtils::encode("BEGIN:", utf16be));
-        static const QByteArray beginUtf16le(VersitUtils::encode("BEGIN:", utf16le));
-        static const QByteArray beginUtf32be(VersitUtils::encode("BEGIN:", utf32be));
-        static const QByteArray beginUtf32le(VersitUtils::encode("BEGIN:", utf32le));
-
-        // Do some basic charset detection using the byte-order-mark (BOM)
-        // We need 4 bytes to do BOM sniffing for UTF-32, UTF-16 and UTF-8
-        QByteArray firstSixBytes = mDevice->read(6);
-        mCodec = QTextCodec::codecForUtfText(firstSixBytes, NULL);
-        if (mCodec) {
-            mIsCodecCertain = true;
-        } else {
-            if (beginUtf16be.startsWith(firstSixBytes)) {
-                mCodec = utf16be;
-                mIsCodecCertain = true;
-            } else if (beginUtf16le.startsWith(firstSixBytes)) {
-                mCodec = utf16le;
-                mIsCodecCertain = true;
-            } else if (beginUtf32be.startsWith(firstSixBytes)) {
-                mCodec = utf32be;
-                mIsCodecCertain = true;
-            } else if (beginUtf32le.startsWith(firstSixBytes)) {
-                mCodec = utf32le;
-                mIsCodecCertain = true;
-            } else {
-                mCodec = QTextCodec::codecForLocale();
-                mIsCodecCertain = false;
-                mIsCodecUtf8Compatible = true;
-            }
-        }
-        mBuffer = LByteArray(firstSixBytes, 0, 0);
-    } else {
-        mIsCodecCertain = true;
-    }
 }
 
 /*!
@@ -125,15 +82,12 @@ LineReader::LineReader(QIODevice* device, QTextCodec *codec)
   \a chunkSize is the number of bytes to read at a time (it is useful for testing but this
   constructor shouldn't otherwise be used).
   */
-LineReader::LineReader(QIODevice* device, QTextCodec *codec, int chunkSize)
+LineReader::LineReader(QIODevice* device, int chunkSize)
     : mDevice(device),
-    mCodec(codec),
-    mIsCodecCertain(true),
     mChunkSize(chunkSize),
     mOdometer(0),
     mSearchFrom(0)
 {
-    Q_ASSERT(mCodec != NULL);
 }
 
 /*!
@@ -155,8 +109,8 @@ LineReader::LineReader(QIODevice* device, QTextCodec *codec, int chunkSize)
   */
 LByteArray LineReader::readLine()
 {
-    QByteArray colon(VersitUtils::encode(':', mCodec));
-    QByteArray equals(VersitUtils::encode('=', mCodec));
+    QByteArray colon(":");
+    QByteArray equals("=");
     if (!mPushedLines.isEmpty()) {
         LByteArray retval(mPushedLines.pop());
         return retval;
@@ -199,9 +153,9 @@ LByteArray LineReader::readLine()
   continuation of the next line)
   */
 void LineReader::readOneLine(LByteArray* cursor) {
-    QByteArray cr(VersitUtils::encode('\r', mCodec));
-    QByteArray lf(VersitUtils::encode('\n', mCodec));
-    QByteArray crlf(VersitUtils::encode("\r\n", mCodec));
+    QByteArray cr("\r");
+    QByteArray lf("\n");
+    QByteArray crlf("\r\n");
 
     cursor->mStart = cursor->mEnd;
     mSearchFrom = cursor->mStart;
@@ -276,23 +230,6 @@ bool LineReader::atEnd() const
     return mPushedLines.isEmpty() && mDevice->atEnd() && mBuffer.mEnd == mBuffer.mData.size();
 }
 
-/*!
-  Returns the codec that the LineReader reads with.
- */
-QTextCodec* LineReader::codec() const
-{
-    return mCodec;
-}
-
-/*!
-  Returns true if the line reader has been told for sure what the codec is, or if a byte-order-mark
-  has told us for sure what the codec is.
- */
-bool LineReader::isCodecCertain() const
-{
-    return mIsCodecCertain;
-}
-
 /*! Valid if isCodecCertain(), false iff we've seen an invalid utf8 sequence */
 bool LineReader::isCodecUtf8Compatible() const {
     return mIsCodecUtf8Compatible;
@@ -319,10 +256,10 @@ bool LineReader::tryReadLine(LByteArray *cursor, bool atEnd)
     int nlPos = -1;
     int doubleNlCheck = -1;
 
-    QByteArray nl(VersitUtils::encode('\n', mCodec));
-    QByteArray tab(VersitUtils::encode('\t', mCodec));
-    QByteArray space(VersitUtils::encode(' ', mCodec));
-    QByteArray equals(VersitUtils::encode('=', mCodec));
+    QByteArray nl("\n");
+    QByteArray tab("\t");
+    QByteArray space(" ");
+    QByteArray equals("=");
 
     int nlLength = nl.length();
     int spaceLength = space.length();
@@ -366,9 +303,9 @@ bool LineReader::tryReadLine(LByteArray *cursor, bool atEnd)
                 // END:VCARDBEGIN:VCARD
                 // In that situation, we should actually insert the newline sequence manually,
                 // and return mEnd after the END:VCARD + NL position.
-                QByteArray ev(VersitUtils::encode(QByteArray("END:VCARD"), mCodec));
-                QByteArray evbv(VersitUtils::encode(QByteArray("END:VCARDBEGIN:VCARD"), mCodec));
-                QByteArray evnl(VersitUtils::encode(QByteArray("END:VCARD\n"), mCodec));
+                QByteArray ev(QByteArray("END:VCARD"));
+                QByteArray evbv(QByteArray("END:VCARDBEGIN:VCARD"));
+                QByteArray evnl(QByteArray("END:VCARD\n"));
 
                 QByteArray possiblyMalformedLine = cursor->mData.mid(cursor->mStart, nlPos-cursor->mStart);
                 int pmlEnd = possiblyMalformedLine.size() - 1;
@@ -415,7 +352,6 @@ void QVersitReaderPrivate::init(QVersitReader* reader)
 QVersitReaderPrivate::QVersitReaderPrivate()
     : mIoDevice(0),
     mDocumentNestingLevel(0),
-    mDefaultCodec(0),
     mState(QVersitReader::InactiveState),
     mError(QVersitReader::NoError),
     mIsCanceling(false)
@@ -552,7 +488,7 @@ void QVersitReaderPrivate::read()
     mMutex.unlock();
     bool canceled = false;
 
-    LineReader lineReader(mIoDevice, mDefaultCodec);
+    LineReader lineReader(mIoDevice);
     while(!lineReader.atEnd()) {
         if (isCanceling()) {
             canceled = true;
@@ -723,8 +659,7 @@ QVersitProperty QVersitReaderPrivate::parseNextVersitProperty(
         return QVersitProperty();
 
     // Otherwise, do stuff.
-    QPair<QStringList,QString> groupsAndName =
-            extractPropertyGroupsAndName(&line, lineReader->codec());
+    QPair<QStringList,QString> groupsAndName = extractPropertyGroupsAndName(&line);
 
     QVersitProperty property;
     property.setGroups(groupsAndName.first);
@@ -751,7 +686,7 @@ QVersitProperty QVersitReaderPrivate::parseNextVersitProperty(
 void QVersitReaderPrivate::parseVCard21Property(LByteArray* line, QVersitProperty* property,
                                                 LineReader* lineReader)
 {
-    property->setParameters(extractVCard21PropertyParams(line, lineReader->codec()));
+    property->setParameters(extractVCard21PropertyParams(line));
 
     QByteArray value = line->toByteArray();
     if (property->valueType() == QVersitProperty::VersitDocumentType) {
@@ -776,8 +711,7 @@ void QVersitReaderPrivate::parseVCard21Property(LByteArray* line, QVersitPropert
             property->setValueType(QVersitProperty::BinaryType);
         }
         else {
-            QTextCodec* ignored = 0;
-            property->setValue(decodeCharset(value, property, lineReader, &ignored));
+            property->setValue(decodeCharset(value, property, lineReader));
             splitStructuredValue(property, false);
         }
     }
@@ -791,21 +725,20 @@ void QVersitReaderPrivate::parseVCard30Property(QVersitDocument::VersitType vers
                                                 LByteArray* line, QVersitProperty* property,
                                                 LineReader* lineReader)
 {
-    property->setParameters(extractVCard30PropertyParams(line, lineReader->codec()));
+    property->setParameters(extractVCard30PropertyParams(line));
 
     QByteArray value = line->toByteArray();
 
 
     if (property->valueType() == QVersitProperty::VersitDocumentType) {
-        QTextCodec* codec;
-        QString valueString(decodeCharset(value, property, lineReader, &codec));
+        QString valueString(decodeCharset(value, property, lineReader));
         removeBackSlashEscaping(&valueString);
         // Make a line reader from the value of the property.
-        QByteArray subDocumentValue(codec->fromUnicode(valueString));
+        QByteArray subDocumentValue = valueString.toUtf8();
         QBuffer subDocumentData(&subDocumentValue);
         subDocumentData.open(QIODevice::ReadOnly);
         subDocumentData.seek(0);
-        LineReader subDocumentLineReader(&subDocumentData, codec);
+        LineReader subDocumentLineReader(&subDocumentData);
 
         // Recursive call!
         QVersitDocument subDocument(versitType);
@@ -820,8 +753,7 @@ void QVersitReaderPrivate::parseVCard30Property(QVersitDocument::VersitType vers
             property->setValue(value);
             property->setValueType(QVersitProperty::BinaryType);
         } else {
-            QTextCodec* ignored = 0;
-            property->setValue(decodeCharset(value, property, lineReader, &ignored));
+            property->setValue(decodeCharset(value, property, lineReader));
             bool isList = splitStructuredValue(property, true);
             // Do backslash unescaping
             if (isList) {
@@ -908,33 +840,19 @@ bool QVersitReaderPrivate::unencode(QByteArray* value,
  */
 QString QVersitReaderPrivate::decodeCharset(const QByteArray& value,
                                             QVersitProperty* property,
-                                            LineReader* lineReader,
-                                            QTextCodec** codec) const
+                                            LineReader* lineReader) const
 {
     static const QString charset(QStringLiteral("CHARSET"));
 
-    *codec = NULL;
     if (property->parameters().contains(charset)) {
         QString charsetValue = *property->parameters().find(charset);
         property->removeParameters(charset);
-        *codec = QTextCodec::codecForName(charsetValue.toLatin1());
-    } else if (!lineReader->isCodecCertain()
-            && lineReader->isCodecUtf8Compatible()) {
-        // Guess the codec because we don't know for sure what it is and it could possibly be
-        // either UTF-8 or an 8-bit codec.
-        if (VersitUtils::isValidUtf8(value)) {
-            // Valid UTF-8
-            *codec = QTextCodec::codecForName("UTF-8");
-        } else {
-            // Invalid UTF-8 - don't try to test future properties for UTF-8-compatibility
-            lineReader->setCodecUtf8Incompatible();
-        }
+    } else {
+        // Invalid UTF-8 - don't try to test future properties for UTF-8-compatibility
+        lineReader->setCodecUtf8Incompatible();
     }
 
-    if (*codec == NULL)
-        *codec = lineReader->codec();
-
-    return (*codec)->toUnicode(value);
+    return QString::fromUtf8(value);
 }
 
 /*!
@@ -973,12 +891,11 @@ void QVersitReaderPrivate::decodeQuotedPrintable(QByteArray* text) const
  * On entry, \a line should contain a whole line
  * On exit, \a line will be updated to remove the groups and name
  */
-QPair<QStringList,QString>QVersitReaderPrivate::extractPropertyGroupsAndName(
-        LByteArray* line, QTextCodec *codec) const
+QPair<QStringList,QString>QVersitReaderPrivate::extractPropertyGroupsAndName(LByteArray* line) const
 {
-    const QByteArray semicolon = VersitUtils::encode(';', codec);
-    const QByteArray colon = VersitUtils::encode(':', codec);
-    const QByteArray backslash = VersitUtils::encode('\\', codec);
+    const QByteArray semicolon(";");
+    const QByteArray colon(":");
+    const QByteArray backslash("\\");
     QPair<QStringList,QString> groupsAndName;
     int length = 0;
 
@@ -991,7 +908,7 @@ QPair<QStringList,QString>QVersitReaderPrivate::extractPropertyGroupsAndName(
         }
     }
     if (length > 0) {
-        QString trimmedGroupsAndName = codec->toUnicode(line->left(length)).trimmed();
+        QString trimmedGroupsAndName = QString::fromUtf8(line->left(length)).trimmed();
         QStringList parts = trimmedGroupsAndName.split(QLatin1Char('.'));
         if (parts.count() > 1) {
             groupsAndName.second = parts.takeLast();
@@ -1012,15 +929,14 @@ QPair<QStringList,QString>QVersitReaderPrivate::extractPropertyGroupsAndName(
  * On entry \a line should contain the line sans the group and name
  * On exit, line will be updated to have the parameters removed.
  */
-QMultiHash<QString,QString> QVersitReaderPrivate::extractVCard21PropertyParams(
-        LByteArray* line, QTextCodec *codec) const
+QMultiHash<QString,QString> QVersitReaderPrivate::extractVCard21PropertyParams(LByteArray* line) const
 {
     QMultiHash<QString,QString> result;
-    QList<QByteArray> paramList = extractParams(line, codec);
+    QList<QByteArray> paramList = extractParams(line);
     while (!paramList.isEmpty()) {
         QByteArray param = paramList.takeLast();
-        QString name = paramName(param, codec);
-        QString value = paramValue(param, codec);
+        QString name = paramName(param);
+        QString value = paramValue(param);
         result.insert(name,value);
     }
 
@@ -1035,15 +951,15 @@ QMultiHash<QString,QString> QVersitReaderPrivate::extractVCard21PropertyParams(
  * On exit, line will be updated to have the parameters removed.
  */
 QMultiHash<QString,QString> QVersitReaderPrivate::extractVCard30PropertyParams(
-        LByteArray* line, QTextCodec *codec) const
+        LByteArray* line) const
 {
     QMultiHash<QString,QString> result;
-    QList<QByteArray> paramList = extractParams(line, codec);
+    QList<QByteArray> paramList = extractParams(line);
     while (!paramList.isEmpty()) {
         QByteArray param = paramList.takeLast();
-        QString name(paramName(param, codec));
+        QString name(paramName(param));
         removeBackSlashEscaping(&name);
-        QString values = paramValue(param, codec);
+        QString values = paramValue(param);
         QStringList valueList = splitValue(values, QLatin1Char(','), Qt::SkipEmptyParts, true);
         foreach (QString value, valueList) {
             removeBackSlashEscaping(&value);
@@ -1060,17 +976,17 @@ QMultiHash<QString,QString> QVersitReaderPrivate::extractVCard30PropertyParams(
  * On entry \a line should contain the content line sans the group and name
  * On exit, \a line will be updated to only have the value remain
  */
-QList<QByteArray> QVersitReaderPrivate::extractParams(LByteArray* line, QTextCodec *codec) const
+QList<QByteArray> QVersitReaderPrivate::extractParams(LByteArray* line) const
 {
-    const QByteArray colon = VersitUtils::encode(':', codec);
-    const QByteArray semicolon = VersitUtils::encode(';', codec);
+    const QByteArray colon(":");
+    const QByteArray semicolon(";");
     QList<QByteArray> params;
 
     /* find the end of the name&params */
     int colonIndex = line->indexOf(colon);
     if (colonIndex > 0) {
         QByteArray nameAndParamsString = line->left(colonIndex);
-        params = extractParts(nameAndParamsString, semicolon, codec);
+        params = extractParts(nameAndParamsString, semicolon);
 
         /* Update line */
         line->chopLeft(colonIndex + colon.length());
@@ -1086,14 +1002,13 @@ QList<QByteArray> QVersitReaderPrivate::extractParams(LByteArray* line, QTextCod
  * Extracts the parts separated by separator discarding the separators escaped with a backslash
  * encoded with \a codec
  */
-QList<QByteArray> QVersitReaderPrivate::extractParts(
-        const QByteArray& text, const QByteArray& separator, QTextCodec* codec) const
+QList<QByteArray> QVersitReaderPrivate::extractParts(const QByteArray& text, const QByteArray& separator) const
 {
     QList<QByteArray> parts;
     int partStartIndex = 0;
     int textLength = text.length();
     int separatorLength = separator.length();
-    const QByteArray backslash = VersitUtils::encode('\\', codec);
+    const QByteArray backslash("\\");
     int backslashLength = backslash.length();
 
     for (int i=0; i < textLength-separatorLength+1; i++) {
@@ -1131,14 +1046,14 @@ QByteArray QVersitReaderPrivate::extractPart(
  * Extracts the name of the parameter using \a codec to determine the delimiters.
  * No name is interpreted as an implicit "TYPE".
  */
-QString QVersitReaderPrivate::paramName(const QByteArray& parameter, QTextCodec* codec) const
+QString QVersitReaderPrivate::paramName(const QByteArray& parameter) const
 {
      if (parameter.trimmed().length() == 0)
          return QString();
-     const QByteArray equals = VersitUtils::encode('=', codec);
+     const QByteArray equals("=");
      int equalsIndex = parameter.indexOf(equals);
      if (equalsIndex > 0) {
-         return codec->toUnicode(parameter.left(equalsIndex)).trimmed();
+         return QString::fromUtf8(parameter.left(equalsIndex)).trimmed();
      }
 
      return QStringLiteral("TYPE");
@@ -1147,17 +1062,17 @@ QString QVersitReaderPrivate::paramName(const QByteArray& parameter, QTextCodec*
 /*!
  * Extracts the value of the parameter using \a codec to determine the delimiters
  */
-QString QVersitReaderPrivate::paramValue(const QByteArray& parameter, QTextCodec* codec) const
+QString QVersitReaderPrivate::paramValue(const QByteArray& parameter) const
 {
     QByteArray value(parameter);
-    const QByteArray equals = VersitUtils::encode('=', codec);
+    const QByteArray equals("=");
     int equalsIndex = parameter.indexOf(equals);
     if (equalsIndex > 0) {
         int valueLength = parameter.length() - (equalsIndex + equals.length());
         value = parameter.right(valueLength).trimmed();
     }
 
-    return codec->toUnicode(value);
+    return QString::fromUtf8(value);
 }
 
 /*

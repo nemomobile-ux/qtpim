@@ -38,8 +38,6 @@
 #include <QByteArray>
 #include <QVariant>
 
-#include <QTextCodec>
-
 // This says "NOKIA" in Katakana encoded with UTF-8
 const QString KATAKANA_NOKIA(QString::fromUtf8("\xe3\x83\x8e\xe3\x82\xad\xe3\x82\xa2"));
 
@@ -50,7 +48,6 @@ Q_DECLARE_METATYPE(QVersitProperty)
 void tst_QVCard30Writer::init()
 {
     mWriter = new QVCard30Writer(QVersitDocument::VCard30Type);
-    mWriter->setCodec(QTextCodec::codecForName("UTF-8"));
 }
 
 void tst_QVCard30Writer::cleanup()

@@ -69,7 +69,6 @@ private slots: // Tests
 
     void testDevice();
     void testNullDevice();
-    void testDefaultCodec();
     void testValidateUtf8();
     void testValidateUtf8_data();
     void testDetectCodec();
@@ -101,7 +100,6 @@ private: // Data
     QVersitReaderPrivate* mReaderPrivate;
 #endif
     QBuffer* mInputDevice;
-    QTextCodec* mAsciiCodec;
     SignalCatcher* mSignalCatcher;
 };
 

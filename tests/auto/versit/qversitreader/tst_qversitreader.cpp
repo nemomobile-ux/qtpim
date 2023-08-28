@@ -35,8 +35,6 @@
 #include <QtTest/QtTest>
 #include <QSignalSpy>
 
-#include <QTextCodec>
-
 // This says "NOKIA" in Katakana encoded with UTF-8
 const QByteArray KATAKANA_NOKIA("\xe3\x83\x8e\xe3\x82\xad\xe3\x82\xa2");
 
@@ -64,7 +62,6 @@ void tst_QVersitReader::init()
             mSignalCatcher, SLOT(stateChanged(QVersitReader::State)));
     connect(mReader, SIGNAL(resultsAvailable()),
             mSignalCatcher, SLOT(resultsAvailable()));
-    mAsciiCodec = QTextCodec::codecForName("ISO 8859-1");
 }
 
 void tst_QVersitReader::cleanup()
@@ -115,13 +112,6 @@ void tst_QVersitReader::testNullDevice()
     QVERIFY(vr.startReading() == false);
     QVERIFY(vr.error() == QVersitReader::IOError);
 
-}
-
-void tst_QVersitReader::testDefaultCodec()
-{
-    QVERIFY(mReader->defaultCodec() == 0);
-    mReader->setDefaultCodec(QTextCodec::codecForName("UTF-16BE"));
-    QVERIFY(mReader->defaultCodec() == QTextCodec::codecForName("UTF-16BE"));
 }
 
 void tst_QVersitReader::testValidateUtf8()
@@ -245,18 +235,15 @@ void tst_QVersitReader::testDetectCodec()
     QFETCH(QByteArray, bytes);
     QFETCH(QString, expectedFnValue);
 
-    QTextCodec::setCodecForLocale(QTextCodec::codecForName("ISO 8859-1"));
     mInputDevice->close();
     mInputDevice->setData(bytes);
     mInputDevice->open(QBuffer::ReadOnly);
     mInputDevice->seek(0);
     mReader->setDevice(mInputDevice);
-    QVERIFY(mReader->defaultCodec() == 0);
     QVERIFY2(mReader->startReading(), QString::number(mReader->error()).toLatin1().data());
     QVERIFY2(mReader->waitForFinished(), QString::number(mReader->error()).toLatin1().data());
     QCOMPARE(mReader->state(), QVersitReader::FinishedState);
     QCOMPARE(mReader->error(), QVersitReader::NoError);
-    QVERIFY(mReader->defaultCodec() == 0); // shouldn't change
     QList<QVersitDocument> results = mReader->results();
     QCOMPARE(results.count(),1);
     QVersitDocument document = results.first();
@@ -279,38 +266,25 @@ void tst_QVersitReader::testDetectCodec_data()
         QTest::newRow("UTF-8 with BOM") << document << QString::fromLatin1("John");
     }
     {
-        const QByteArray& document =
-            QTextCodec::codecForName("UTF-16BE")->fromUnicode(documentString);
-        QTest::newRow("UTF-16BE with BOM") << document << QString::fromLatin1("John");
+        QTest::newRow("UTF-16BE with BOM") << documentString << QString::fromLatin1("John");
     }
     {
-        const QByteArray& document =
-            QTextCodec::codecForName("UTF-16LE")->fromUnicode(documentString);
-        QTest::newRow("UTF-16LE with BOM") << document << QString::fromLatin1("John");
+        QTest::newRow("UTF-16LE with BOM") << documentString << QString::fromLatin1("John");
     }
     {
-        const QByteArray& document =
-            VersitUtils::encode(documentString.toLatin1(), QTextCodec::codecForName("UTF-16BE"));
-        QTest::newRow("UTF-16BE without BOM") << document << QString::fromLatin1("John");
+        QTest::newRow("UTF-16BE without BOM") << documentString << QString::fromLatin1("John");
     }
     {
-        const QByteArray& document =
-            VersitUtils::encode(documentString.toLatin1(), QTextCodec::codecForName("UTF-16LE"));
-        QTest::newRow("UTF-16LE without BOM") << document << QString::fromLatin1("John");
+        QTest::newRow("UTF-16LE without BOM") << documentString << QString::fromLatin1("John");
     }
     {
-        const QByteArray& document =
-            QTextCodec::codecForName("UTF-32BE")->fromUnicode(documentString);
-        QTest::newRow("UTF-32BE with BOM") << document << QString::fromLatin1("John");
+        QTest::newRow("UTF-32BE with BOM") << documentString << QString::fromLatin1("John");
     }
     {
-        const QByteArray& document =
-            QTextCodec::codecForName("UTF-32LE")->fromUnicode(documentString);
-        QTest::newRow("UTF-32LE with BOM") << document << QString::fromLatin1("John");
+        QTest::newRow("UTF-32LE with BOM") << documentString << QString::fromLatin1("John");
     }
     {
-        const QByteArray& document = documentString.toUtf8();
-        QTest::newRow("Plain ASCII") << document << QString::fromLatin1("John");
+        QTest::newRow("Plain ASCII") << documentString << QString::fromLatin1("John");
     }
     {
         const QByteArray& document = "BEGIN:VCARD\r\nVERSION:2.1\r\nFN:"
@@ -549,24 +523,18 @@ void tst_QVersitReader::testReading()
     QCOMPARE(mReader->error(), QVersitReader::NoError);
     QCOMPARE(results.count(),1);
 
-    // Wide charset with no byte-order mark
-    QTextCodec* codec = QTextCodec::codecForName("UTF-16BE");
-    QTextCodec::ConverterState converterState(QTextCodec::IgnoreHeader);
     QString document = QStringLiteral("BEGIN:VCARD\r\nVERSION:2.1\r\nFN:John\r\nEND:VCARD\r\n");
-    const QByteArray& wideDocument =
-        codec->fromUnicode(document.data(), document.length(), &converterState);
+    const QByteArray& wideDocument = QString(document.data(), document.length()).toUtf8();
     mInputDevice->close();
     mInputDevice->setData(wideDocument);
     mInputDevice->open(QBuffer::ReadOnly);
     mInputDevice->seek(0);
-    mReader->setDefaultCodec(codec);
     QVERIFY2(mReader->startReading(), QString::number(mReader->error()).toLatin1().data());
     QVERIFY2(mReader->waitForFinished(), QString::number(mReader->error()).toLatin1().data());
     results = mReader->results();
     QCOMPARE(mReader->state(), QVersitReader::FinishedState);
     QCOMPARE(mReader->error(), QVersitReader::NoError);
     QCOMPARE(mReader->results().count(),1);
-    mReader->setDefaultCodec(NULL);
 
     // Two documents
     const QByteArray& twoDocuments =
@@ -669,7 +637,7 @@ void tst_QVersitReader::testParseNextVersitProperty()
 
     QBuffer buffer(&input);
     buffer.open(QIODevice::ReadOnly);
-    LineReader lineReader(&buffer, mAsciiCodec);
+    LineReader lineReader(&buffer);
     QVersitProperty property = mReaderPrivate->parseNextVersitProperty(documentType, &lineReader);
     if (property != expectedProperty) {
         // compare each part of the property separately for easier debugging
@@ -1050,7 +1018,7 @@ void tst_QVersitReader::testParseVersitDocument()
 
     QBuffer buffer(&vCard);
     buffer.open(QIODevice::ReadOnly);
-    LineReader lineReader(&buffer, QTextCodec::codecForName("UTF-8"));
+    LineReader lineReader(&buffer);
 
     mReader->setDevice(&buffer);
     QVERIFY2(mReader->startReading(), QString::number(mReader->error()).toLatin1().data());
@@ -1383,23 +1351,23 @@ void tst_QVersitReader::testParamName()
 #else
     // Empty value
     QByteArray param;
-    QCOMPARE(mReaderPrivate->paramName(param, mAsciiCodec),QString());
+    QCOMPARE(mReaderPrivate->paramName(param),QString());
 
     // Only value present
     param = "WORK";
-    QCOMPARE(mReaderPrivate->paramName(param, mAsciiCodec),
+    QCOMPARE(mReaderPrivate->paramName(param),
              QStringLiteral("TYPE"));
 
     // The below tests intentionally use the misspelling TIPE to avoid the default behaviour of
     // returning TYPE when the name can't be parsed.
     // Both name and value, spaces after the name
     param = "TIPE \t =WORK";
-    QCOMPARE(mReaderPrivate->paramName(param, mAsciiCodec),
+    QCOMPARE(mReaderPrivate->paramName(param),
              QStringLiteral("TIPE"));
 
     // Both name and value, no spaces after the name
     param = "TIPE=WORK";
-    QCOMPARE(mReaderPrivate->paramName(param, mAsciiCodec),
+    QCOMPARE(mReaderPrivate->paramName(param),
              QStringLiteral("TIPE"));
 
     // Test wide character support.
@@ -1417,11 +1385,11 @@ void tst_QVersitReader::testParamValue()
 #else
     // Empty value
     QByteArray param;
-    QCOMPARE(mReaderPrivate->paramValue(param, mAsciiCodec),QString());
+    QCOMPARE(mReaderPrivate->paramValue(param),QString());
 
     // Only value present
     param = "WORK";
-    QCOMPARE(mReaderPrivate->paramValue(param, mAsciiCodec),
+    QCOMPARE(mReaderPrivate->paramValue(param),
              QStringLiteral("WORK"));
 
     // Name and equals sign, but no value

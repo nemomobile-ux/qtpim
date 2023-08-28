@@ -62,7 +62,6 @@ private slots: // Tests
     void cleanup();
 
     void testDevice();
-    void testDefaultCodec();
     void testWritingVersions();
     void testWriting21();
     void testWriting30();

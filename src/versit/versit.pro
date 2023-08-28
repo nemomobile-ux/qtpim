@@ -1,5 +1,5 @@
 TARGET = QtVersit
-QT = core contacts core5compat
+QT = core contacts
 
 MODULE_PLUGIN_TYPES = \
     versit

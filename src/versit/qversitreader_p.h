@@ -68,7 +68,6 @@
 
 QT_FORWARD_DECLARE_CLASS(QBuffer)
 QT_FORWARD_DECLARE_CLASS(QIODevice)
-QT_FORWARD_DECLARE_CLASS(QTextCodec)
 
 QT_BEGIN_NAMESPACE_VERSIT
 
@@ -162,15 +161,12 @@ private:
 class Q_VERSIT_EXPORT LineReader
 {
 public:
-    LineReader(QIODevice* device, QTextCodec* codec);
     LineReader(QIODevice* device);
-    LineReader(QIODevice* device, QTextCodec* codec, int chunkSize);
+    LineReader(QIODevice* device, int chunkSize);
     void init();
     void pushLine(const QByteArray& line);
     int odometer() const;
     bool atEnd() const;
-    QTextCodec* codec() const;
-    bool isCodecCertain() const;
     bool isCodecUtf8Compatible() const;
     void setCodecUtf8Incompatible();
     LByteArray readLine();
@@ -180,8 +176,6 @@ private:
     bool tryReadLine(LByteArray* cursor, bool atEnd);
 
     QIODevice* const mDevice;
-    QTextCodec* mCodec;
-    bool mIsCodecCertain;
     bool mIsCodecUtf8Compatible;
     int mChunkSize; // How many bytes to read in one go.
     QStack<QByteArray> mPushedLines; // Stores a lines that has been "pushed" in front by pushLine
@@ -250,27 +244,22 @@ public: // New functions
     QString decodeCharset(
         const QByteArray& value,
         QVersitProperty* property,
-        LineReader* lineReader,
-        QTextCodec** codec) const;
+        LineReader* lineReader) const;
 
     void decodeQuotedPrintable(QByteArray* text) const;
 
 
     /* These functions operate on a cursor describing a single line */
-    QPair<QStringList,QString> extractPropertyGroupsAndName(LByteArray* line, QTextCodec* codec)
-            const;
-    QMultiHash<QString,QString> extractVCard21PropertyParams(LByteArray* line, QTextCodec* codec)
-            const;
-    QMultiHash<QString,QString> extractVCard30PropertyParams(LByteArray* line, QTextCodec* codec)
-            const;
+    QPair<QStringList,QString> extractPropertyGroupsAndName(LByteArray* line) const;
+    QMultiHash<QString,QString> extractVCard21PropertyParams(LByteArray* line) const;
+    QMultiHash<QString,QString> extractVCard30PropertyParams(LByteArray* line) const;
 
     // "Private" functions
-    QList<QByteArray> extractParams(LByteArray* line, QTextCodec *codec) const;
-    QList<QByteArray> extractParts(const QByteArray& text, const QByteArray& separator,
-                                   QTextCodec *codec) const;
+    QList<QByteArray> extractParams(LByteArray* line) const;
+    QList<QByteArray> extractParts(const QByteArray& text, const QByteArray& separator) const;
     QByteArray extractPart(const QByteArray& text, int startPosition, int length=-1) const;
-    QString paramName(const QByteArray& parameter, QTextCodec* codec) const;
-    QString paramValue(const QByteArray& parameter, QTextCodec* codec) const;
+    QString paramName(const QByteArray& parameter) const;
+    QString paramValue(const QByteArray& parameter) const;
     template <class T> static bool containsAt(const T& text, const QByteArray& ba, int index);
     bool splitStructuredValue(QVersitProperty* property,
                               bool hasEscapedBackslashes) const;
@@ -286,7 +275,6 @@ public:
     QScopedPointer<QBuffer> mInputBytes; // Holds the data set by setData()
     QList<QVersitDocument> mVersitDocuments;
     int mDocumentNestingLevel; // Depth in parsing nested Versit documents
-    QTextCodec* mDefaultCodec;
     QVersitReader::State mState;
     QVersitReader::Error mError;
     bool mIsCanceling;

@@ -63,14 +63,11 @@ public:
 
     void encodeVersitProperty(const QVersitProperty& property) override;
     bool requiresUtf8(const QStringList& values);
-    void encodeVersitValue(QMultiHash<QString,QString>& parameters, QString& value, bool forceUtf8);
+    void encodeVersitValue(QMultiHash<QString,QString>& parameters, QString& value);
     void encodeParameters(const QMultiHash<QString,QString>& parameters) override;
     static bool containsNonAscii(const QString& str);
     static bool quotedPrintableEncode(QString& text);
     static bool shouldBeQuotedPrintableEncoded(QChar chr);
-
-private:
-    static QTextEncoder* utf8Encoder();
 };
 
 QT_END_NAMESPACE_VERSIT

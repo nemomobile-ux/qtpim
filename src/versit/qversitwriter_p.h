@@ -98,7 +98,6 @@ public:
     QVersitWriter::Error mError;
     bool mIsCanceling;
     mutable QMutex mMutex;
-    QTextCodec* mDefaultCodec;
     QVersitDocument::VersitType mType;
 };
 

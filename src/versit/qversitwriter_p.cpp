@@ -42,8 +42,6 @@
 #include <QtCore/qbuffer.h>
 #include <QtCore/qstringlist.h>
 
-#include <QTextCodec>
-
 #include "qvcard21writer_p.h"
 #include "qvcard30writer_p.h"
 #include "qversitdocumentwriter_p.h"
@@ -56,8 +54,7 @@ QVersitWriterPrivate::QVersitWriterPrivate()
     : mIoDevice(0),
     mState(QVersitWriter::InactiveState),
     mError(QVersitWriter::NoError),
-    mIsCanceling(false),
-    mDefaultCodec(0)
+    mIsCanceling(false)
 {
 }
 
@@ -95,16 +92,6 @@ void QVersitWriterPrivate::write()
             type = document.type();
 
         QScopedPointer<QVersitDocumentWriter> writer(writerForType(type, document));
-        QTextCodec* codec = mDefaultCodec;
-        if (codec == NULL) {
-            if (type == QVersitDocument::VCard21Type) {
-                codec = QTextCodec::codecForName("ISO-8859-1");
-                writer->setAsciiCodec();
-            } else {
-                codec = QTextCodec::codecForName("UTF-8");
-            }
-        }
-        writer->setCodec(codec);
         writer->setDevice(mIoDevice);
         if (!writer->encodeVersitDocument(document)) {
             setError(QVersitWriter::IOError);

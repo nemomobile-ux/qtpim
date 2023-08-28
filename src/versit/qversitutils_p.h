@@ -59,7 +59,6 @@
 #include <QtVersit/qversitproperty.h>
 
 QT_FORWARD_DECLARE_CLASS(QString)
-QT_FORWARD_DECLARE_CLASS(QTextCodec)
 QT_FORWARD_DECLARE_CLASS(QVariant)
 
 QT_BEGIN_NAMESPACE_VERSIT
@@ -69,10 +68,7 @@ class QVersitDocument;
 class Q_VERSIT_EXPORT VersitUtils
 {
 public:
-    static QByteArray encode(const QByteArray& ba, QTextCodec* codec);
-    static QByteArray encode(char ch, QTextCodec* codec);
-    static QList<QByteArrayMatcher>* newlineList(QTextCodec* codec);
-    static void changeCodec(QTextCodec* codec);
+    static QList<QByteArrayMatcher>* newlineList();
     static QVersitProperty takeProperty(const QVersitDocument& document,
                                         const QString& propertyName,
                                         QList<QVersitProperty>* toBeRemoved);
@@ -82,8 +78,6 @@ public:
 
 private:
     // These are caches for performance:
-    // The previous codec that encode(char, QTextCodec) was called with
-    static QTextCodec* m_previousCodec;
     // The QByteArray corresponding to each char from 0-255, encoded with m_previousCodec
     static QByteArray m_encodingMap[256];
     // List of different newline delimeters, encoded with m_previousCodec

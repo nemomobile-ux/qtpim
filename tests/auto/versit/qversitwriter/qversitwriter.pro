@@ -1,6 +1,6 @@
 include(../../auto.pri)
 
-QT += versit versit-private core5compat
+QT += versit versit-private
 
 HEADERS += tst_qversitwriter.h
 SOURCES += tst_qversitwriter.cpp

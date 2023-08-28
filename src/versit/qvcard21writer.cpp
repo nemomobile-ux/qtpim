@@ -43,8 +43,6 @@
 #include <QtCore/qvariant.h>
 #include <QtCore/qurl.h>
 
-#include <QTextCodec>
-
 #include "qversitproperty.h"
 
 #include <algorithm>
@@ -54,16 +52,6 @@ QT_BEGIN_NAMESPACE_VERSIT
 /*! Constructs a writer. */
 QVCard21Writer::QVCard21Writer(QVersitDocument::VersitType type) : QVersitDocumentWriter(type)
 {
-}
-
-QTextEncoder* QVCard21Writer::utf8Encoder()
-{
-    static QTextEncoder* encoder = 0;
-    if (encoder == 0) {
-        // prevent output of byte order mark for UTF-8 encoding
-        encoder = QTextCodec::codecForName("UTF-8")->makeEncoder(QStringConverterBase::Flag::Default);
-    }
-    return encoder;
 }
 
 /*! Destroys a writer. */
@@ -106,12 +94,10 @@ void QVCard21Writer::encodeVersitProperty(const QVersitProperty& property)
 
         // Check first if any of the values need to be UTF-8 encoded (if so, all of them must be
         // UTF-8 encoded)
-        bool forceUtf8 = requiresUtf8(values);
-
         bool first = true;
         foreach (QString value, values) {
             if (!(value.isEmpty() && property.valueType() == QVersitProperty::ListType)) {
-                encodeVersitValue(parameters, value, forceUtf8);
+                encodeVersitValue(parameters, value);
                 if (!first) {
                     renderedValue += separator;
                 }
@@ -121,7 +107,7 @@ void QVCard21Writer::encodeVersitProperty(const QVersitProperty& property)
         }
     } else if (variant.metaType().id() == QMetaType::QString) {
         renderedValue = variant.toString();
-        encodeVersitValue(parameters, renderedValue, false);
+        encodeVersitValue(parameters, renderedValue);
     } else if (variant.metaType().id() == QMetaType::QByteArray) {
         parameters.replace(QStringLiteral("ENCODING"), QStringLiteral("BASE64"));
         if (mCodecIsAsciiCompatible) // optimize by not converting to unicode
@@ -163,30 +149,14 @@ void QVCard21Writer::encodeVersitProperty(const QVersitProperty& property)
 
 /*! Returns true if and only if the current codec is incapable of encoding any of the \a values */
 bool QVCard21Writer::requiresUtf8(const QStringList& values) {
-    foreach (const QString& value, values) {
-        if (!mCodec->canEncode(value)
-            // if codec is ASCII and there is a character > U+007F in value, encode it as UTF-8
-            || (mCodecIsAscii && containsNonAscii(value))) {
-            return true;
-        }
-    }
+    //TODO: remove this
     return false;
 }
 
 /*! Performs Quoted-Printable encoding and charset encoding on \a value as per vCard 2.1 spec.
     Returns true if the value will need to be encoded with UTF-8, false if mCodec is sufficient. */
-void QVCard21Writer::encodeVersitValue(QMultiHash<QString,QString>& parameters, QString& value,
-                                       bool forceUtf8)
+void QVCard21Writer::encodeVersitValue(QMultiHash<QString,QString>& parameters, QString& value)
 {
-    // Add the CHARSET parameter, if necessary and encode in UTF-8 later
-    if (forceUtf8
-            || !mCodec->canEncode(value)
-            // if codec is ASCII and there is a character > U+007F in value, encode it as UTF-8
-            || (mCodecIsAscii && containsNonAscii(value))) {
-        parameters.replace(QStringLiteral("CHARSET"), QStringLiteral("UTF-8"));
-        value = QString::fromLatin1(utf8Encoder()->fromUnicode(value));
-    }
-
     // Quoted-Printable encode the value and add Quoted-Printable parameter, if necessary
     if (quotedPrintableEncode(value))
         parameters.replace(QStringLiteral("ENCODING"), QStringLiteral("QUOTED-PRINTABLE"));

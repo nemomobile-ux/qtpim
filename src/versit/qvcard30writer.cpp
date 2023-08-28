@@ -44,8 +44,6 @@
 #include <QtCore/qvariant.h>
 #include <QtCore/qurl.h>
 
-#include <QTextCodec>
-
 #include "qversitproperty.h"
 #include "qversitutils_p.h"
 
@@ -94,10 +92,9 @@ void QVCard30Writer::encodeVersitProperty(const QVersitProperty& property)
         QBuffer buffer(&data);
         buffer.open(QIODevice::WriteOnly);
         QVCard30Writer subWriter(mType);
-        subWriter.setCodec(mCodec);
         subWriter.setDevice(&buffer);
         subWriter.encodeVersitDocument(embeddedDocument);
-        QString documentString(mCodec->toUnicode(data));
+        QString documentString(data);
         backSlashEscape(&documentString);
         renderedValue = documentString;
     } else if (variant.metaType().id() == QMetaType::QString) {

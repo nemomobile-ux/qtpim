@@ -45,8 +45,6 @@
 #include <QtCore/qdebug.h>
 #endif
 
-#include <QTextCodec>
-
 QT_BEGIN_NAMESPACE_VERSIT
 
 /*!
@@ -322,11 +320,7 @@ QString QVersitProperty::value() const
 {
     if (d->mValue.metaType().id() == QMetaType::QByteArray) {
         if (d->mParameters.contains(QStringLiteral("CHARSET"))) {
-            QTextCodec* codec = QTextCodec::codecForName(
-                    d->mParameters.value(QStringLiteral("CHARSET")).toLatin1());
-            if (codec != NULL) {
-                return codec->toUnicode(d->mValue.toByteArray());
-            }
+            return d->mValue.toByteArray();
         }
         return QString();
     } else {

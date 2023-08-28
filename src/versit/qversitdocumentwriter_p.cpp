@@ -42,8 +42,6 @@
 #include <QtCore/qiodevice.h>
 #include <QtCore/qbytearray.h>
 
-#include <QTextCodec>
-
 #include "qversitutils_p.h"
 
 QT_BEGIN_NAMESPACE_VERSIT
@@ -66,7 +64,6 @@ QT_BEGIN_NAMESPACE_VERSIT
 QVersitDocumentWriter::QVersitDocumentWriter(QVersitDocument::VersitType type)
     : mType(type),
     mDevice(0),
-    mCodec(0),
     mCodecIsAscii(false),
     mEncoder(0),
     mSuccessful(true),
@@ -78,24 +75,6 @@ QVersitDocumentWriter::~QVersitDocumentWriter()
 {
     if (mEncoder)
         delete mEncoder;
-}
-
-/*!
-  Sets the codec to write with.
-  */
-void QVersitDocumentWriter::setCodec(QTextCodec *codec)
-{
-    if (mEncoder)
-        delete mEncoder;
-    mCodec = codec;
-    mEncoder = codec->makeEncoder(mCodec->name() == QByteArrayLiteral("UTF-8")
-                ? QStringConverterBase::Flag::Default
-                : QStringConverterBase::Flag::WriteBom);
-
-    // UTF-(16|32)(LE|BE) are the only codecs where characters in the base64 range aren't encoded
-    // the same as in ASCII.  For ASCII compatible codecs, we can do some optimizations.
-    mCodecIsAsciiCompatible = !(mCodec->name().startsWith("UTF-16")
-                             || mCodec->name().startsWith("UTF-32"));
 }
 
 /*!
@@ -225,15 +204,15 @@ void QVersitDocumentWriter::writeString(const QString &value)
         // Write the first "spaceRemaining" characters
         QStringView line(value.constData() + charsWritten, spaceRemaining);
         charsWritten += spaceRemaining;
-        const QByteArray encodedLine = mEncoder->fromUnicode(line.constData(), line.length());
-        const QByteArray encodedCrlfSpace = mEncoder->fromUnicode(crlfSpace);
+        const QByteArray encodedLine = QString(line.data(), line.length()).toUtf8();
+        const QByteArray encodedCrlfSpace = QString(crlfSpace).toUtf8();
         if (mDevice->write(encodedLine) < 0 || mDevice->write(encodedCrlfSpace) < 0)
             mSuccessful = false;
         spaceRemaining = MAX_LINE_LENGTH - 1; // minus 1 for the space at the front.
         mCurrentLineLength = 1;
     }
 
-    const QByteArray encodedRemainder = mEncoder->fromUnicode(value.mid(charsWritten));
+    const QByteArray encodedRemainder = QString(value.mid(charsWritten)).toUtf8();
     if (mDevice->write(encodedRemainder) < 0)
         mSuccessful = false;
     mCurrentLineLength += value.length() - charsWritten;
@@ -261,14 +240,14 @@ void QVersitDocumentWriter::writeStringQp(const QString &value)
         QStringView line(value.constData() + charsWritten, spaceRemaining);
 
         charsWritten += spaceRemaining;
-        if (mDevice->write(mEncoder->fromUnicode(line.constData(), line.length())) < 0
-               || mDevice->write(mEncoder->fromUnicode(softBreak)) < 0)
+        if (mDevice->write(QString(line.constData(), line.length()).toUtf8()) < 0
+               || mDevice->write(softBreak.toUtf8()) < 0)
             mSuccessful = false;
         spaceRemaining = MAX_LINE_LENGTH - 1; // minus 1 for the equals required at the end
         mCurrentLineLength = 0;
     }
 
-    if (mDevice->write(mEncoder->fromUnicode(value.mid(charsWritten))) < 0)
+    if (mDevice->write(QString(value.mid(charsWritten)).toUtf8()) < 0)
         mSuccessful = false;
     mCurrentLineLength += value.length() - charsWritten;
 }

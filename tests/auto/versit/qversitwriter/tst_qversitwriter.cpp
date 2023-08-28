@@ -34,8 +34,7 @@
 #include <QtVersit/qversitproperty.h>
 #include <QtTest/QtTest>
 #include <QByteArray>
-
-#include <QTextCodec>
+#include <QString>
 
 QTVERSIT_USE_NAMESPACE
 
@@ -63,13 +62,6 @@ void tst_QVersitWriter::testDevice()
     // Device has been set
     mWriter->setDevice(mOutputDevice);
     QVERIFY(mWriter->device() == mOutputDevice);
-}
-
-void tst_QVersitWriter::testDefaultCodec()
-{
-    QVERIFY(mWriter->defaultCodec() == 0);
-    mWriter->setDefaultCodec(QTextCodec::codecForName("UTF-16BE"));
-    QVERIFY(mWriter->defaultCodec() == QTextCodec::codecForName("UTF-16BE"));
 }
 
 void tst_QVersitWriter::testWritingVersions()
@@ -162,8 +154,6 @@ END:VCARD\r\n");
     mOutputDevice = new QBuffer;
     mOutputDevice->open(QBuffer::ReadWrite);
     mWriter->setDevice(mOutputDevice);
-    QTextCodec* utf16(QTextCodec::codecForName("UTF-16"));
-    mWriter->setDefaultCodec(utf16);
     QVERIFY2(mWriter->startWriting(list), QString::number(mWriter->error()).toLatin1().data());
     QVERIFY2(mWriter->waitForFinished(), QString::number(mWriter->error()).toLatin1().data());
     QCOMPARE(mWriter->state(), QVersitWriter::FinishedState);
@@ -171,9 +161,8 @@ END:VCARD\r\n");
     mOutputDevice->seek(0);
     result = mOutputDevice->readAll();
 
-    QTextCodec::ConverterState state(QTextCodec::DefaultConversion);
     const QString decodedData = QString::fromLatin1(vCard21.data());
-    QByteArray expected(utf16->fromUnicode(decodedData.constData(), decodedData.size(), &state));
+    QByteArray expected = QString(decodedData.constData(), decodedData.size()).toUtf8();
 
     QCOMPARE(result, expected);
 }
@@ -275,9 +264,7 @@ void tst_QVersitWriter::testWritingDocument()
     if (result!=expected) qDebug() << result << expected;
     QCOMPARE(result, expected);
 
-    // try it again in another codec
-    QTextCodec* utf16(QTextCodec::codecForName("UTF-16"));
-    mWriter->setDefaultCodec(utf16);
+
     mOutputDevice->buffer().clear();
     mOutputDevice->seek(0);
     QVERIFY2(mWriter->startWriting(document), QString::number(mWriter->error()).toLatin1().data());
@@ -285,9 +272,8 @@ void tst_QVersitWriter::testWritingDocument()
     mOutputDevice->seek(0);
     result = mOutputDevice->readAll();
 
-    QTextCodec::ConverterState state(QTextCodec::DefaultConversion);
     const QString decodedData = QString::fromLatin1(expected);
-    expected = utf16->fromUnicode(decodedData.constData(), decodedData.size(), &state);
+    expected = QString(decodedData.constData(), decodedData.size()).toUtf8();
     if (result!=expected) qDebug() << result << expected;
     QCOMPARE(result, expected);
 }

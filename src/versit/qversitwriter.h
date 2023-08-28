@@ -47,7 +47,6 @@
 
 QT_FORWARD_DECLARE_CLASS(QByteArray)
 QT_FORWARD_DECLARE_CLASS(QIODevice)
-QT_FORWARD_DECLARE_CLASS(QTextCodec)
 
 QT_BEGIN_NAMESPACE_VERSIT
 
@@ -82,9 +81,6 @@ public:
     // output device
     void setDevice(QIODevice* outputDevice);
     QIODevice* device() const;
-
-    void setDefaultCodec(QTextCodec* codec);
-    QTextCodec* defaultCodec() const;
 
     State state() const;
     Error error() const;

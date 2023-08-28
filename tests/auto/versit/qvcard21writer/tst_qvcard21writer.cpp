@@ -38,8 +38,6 @@
 #include <QByteArray>
 #include <QVariant>
 
-#include <QTextCodec>
-
 // This says "NOKIA" in Katakana
 const QString KATAKANA_NOKIA(QString::fromUtf8("\xe3\x83\x8e\xe3\x82\xad\xe3\x82\xa2"));
 
@@ -54,7 +52,6 @@ Q_DECLARE_METATYPE(StringHash)
 void tst_QVCard21Writer::init()
 {
     mWriter = new QVCard21Writer(QVersitDocument::VCard21Type);
-    mWriter->setCodec(QTextCodec::codecForName("ISO_8859-1"));
 }
 
 void tst_QVCard21Writer::cleanup()
@@ -67,7 +64,6 @@ void tst_QVCard21Writer::testEncodeVersitProperty()
     QFETCH(QVersitProperty, property);
     QFETCH(QByteArray, expectedResult);
     QFETCH(QByteArray, codec);
-    QTextCodec* textCodec = QTextCodec::codecForName(codec);
     QByteArray encodedProperty;
     QBuffer buffer(&encodedProperty);
     mWriter->setDevice(&buffer);
@@ -221,9 +217,7 @@ END:VCARD\r\n\
     QTest::newRow("non-ASCII 3") << property << expectedResult << codec;
 
     // In Shift-JIS codec.
-    QTextCodec* jisCodec = QTextCodec::codecForName("Shift-JIS");
-    expectedResult = jisCodec->fromUnicode(
-            QStringLiteral("ORG:") + KATAKANA_NOKIA + QStringLiteral("\r\n"));
+    expectedResult = QStringLiteral("ORG:") + KATAKANA_NOKIA + QStringLiteral("\r\n");
     property = QVersitProperty();
     property.setName(QStringLiteral("ORG"));
     property.setValue(KATAKANA_NOKIA);
