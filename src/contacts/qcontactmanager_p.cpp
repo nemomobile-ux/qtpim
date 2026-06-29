@@ -240,7 +240,13 @@ void QContactManagerData::loadFactoriesMetadata()
     loadStaticFactories();
 
     QFactoryLoader *l = loader();
-    QList<QJsonObject> metaData = l->metaData();
+    QList<QJsonObject> metaData;
+    const auto pluginList = l->metaData();
+    metaData.reserve(pluginList.size());
+    for (const auto &plugin : pluginList) {
+        metaData.append(plugin.toCbor().toJsonObject());
+    }
+
     m_metaData = metaData;
     if (m_metaData != m_pluginPaths) {
         m_pluginPaths = m_metaData;

@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Qt6 COMPONENTS Core Gui Sql)
+
+include("${CMAKE_CURRENT_LIST_DIR}/Qt6OrganizerTargets.cmake")
+
+set(Qt6Organizer_VERSION_STRING "@PROJECT_VERSION@")
+set(Qt6Organizer_INCLUDE_DIRS "${CMAKE_INSTALL_PREFIX}/@CMAKE_INSTALL_INCLUDEDIR@")
