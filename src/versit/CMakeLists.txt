@@ -52,11 +52,16 @@ set(SOURCES
     qversitutils.cpp
 )
 
-set(PRIVATE_DIR ${CMAKE_CURRENT_BINARY_DIR}/include/QtVersit/private)
+set(PUBLIC_DIR ${CMAKE_CURRENT_BINARY_DIR}/include/QtVersit)
+set(PRIVATE_DIR ${PUBLIC_DIR}/private)
 file(MAKE_DIRECTORY ${PRIVATE_DIR})
 
 foreach(header ${PRIVATE_HEADERS})
    file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/${header} DESTINATION ${PRIVATE_DIR})
+endforeach()
+
+foreach(header ${PUBLIC_HEADERS})
+   file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/${header} DESTINATION ${PUBLIC_DIR})
 endforeach()
 
 add_library(${TARGET} SHARED
@@ -76,6 +81,7 @@ target_include_directories(${TARGET}
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_BINARY_DIR}/include
+        ${CMAKE_BINARY_DIR}/src/contacts/include
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/qt6/QtVersit>

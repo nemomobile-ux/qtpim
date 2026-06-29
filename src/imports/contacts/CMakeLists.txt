@@ -86,6 +86,8 @@ target_include_directories(${TARGET}
     PRIVATE ${PRIVATE_INCLUDES}
     ${CMAKE_CURRENT_SOURCE_DIR}/details
     ${CMAKE_CURRENT_SOURCE_DIR}/filters
+    ${CMAKE_BINARY_DIR}/src/contacts/include
+    ${CMAKE_BINARY_DIR}/src/versit/include
 )
 
 target_link_libraries(${TARGET}

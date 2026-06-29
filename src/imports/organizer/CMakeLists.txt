@@ -36,6 +36,9 @@ qt6_add_qml_module(${TARGET}
 
 target_include_directories(${TARGET}
     PRIVATE ${PRIVATE_INCLUDES}
+    ${CMAKE_BINARY_DIR}/src/organizer/include
+    ${CMAKE_BINARY_DIR}/src/versit/include
+    ${CMAKE_BINARY_DIR}/src/versitorganizer/include
 )
 
 target_link_libraries(${TARGET}

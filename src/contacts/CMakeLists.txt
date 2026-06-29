@@ -63,6 +63,7 @@ set(PUBLIC_HEADERS
     filters/qcontactinvalidfilter.h
     filters/qcontactrelationshipfilter.h
     filters/qcontactunionfilter.h
+    requests/qcontactrequests.h
     requests/qcontactcollectionfetchrequest.h
     requests/qcontactcollectionremoverequest.h
     requests/qcontactcollectionsaverequest.h
@@ -154,11 +155,16 @@ set(SOURCES
 )
 
 
-set(PRIVATE_DIR ${CMAKE_CURRENT_BINARY_DIR}/include/QtContacts/private)
+set(PUBLIC_DIR ${CMAKE_CURRENT_BINARY_DIR}/include/QtContacts)
+set(PRIVATE_DIR ${PUBLIC_DIR}/private)
 file(MAKE_DIRECTORY ${PRIVATE_DIR})
 
 foreach(header ${PRIVATE_HEADERS})
     file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/${header} DESTINATION ${PRIVATE_DIR})
+endforeach()
+
+foreach(header ${PUBLIC_HEADERS})
+    file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/${header} DESTINATION ${PUBLIC_DIR})
 endforeach()
 
 add_library(${TARGET} SHARED
@@ -193,7 +199,7 @@ target_link_libraries(${TARGET}
         Qt6::Gui
         Qt6::Sql
     PRIVATE
-        Qt6::CorePrivate
+        Qt6CorePrivate
 )
 
 set(CONFIG_INSTALL_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/Qt6Contacts)

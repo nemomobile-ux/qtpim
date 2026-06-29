@@ -23,6 +23,7 @@ target_include_directories(${TARGET}
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_BINARY_DIR}/src/versit/include
+        ${CMAKE_BINARY_DIR}/src/contacts/include
 )
 
 get_target_property(QT6_PLUGINS_DIR Qt6::Core LOCATION)

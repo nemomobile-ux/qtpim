@@ -22,6 +22,7 @@ target_link_libraries(${TARGET}
 target_include_directories(${TARGET}
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_BINARY_DIR}/src/organizer/include
 )
 
 get_target_property(QT6_PLUGINS_DIR Qt6::Core LOCATION)
