@@ -199,7 +199,7 @@ target_link_libraries(${TARGET}
         Qt6::Gui
         Qt6::Sql
     PRIVATE
-        Qt6CorePrivate
+        Qt6::CorePrivate
 )
 
 set(CONFIG_INSTALL_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/Qt6Contacts)

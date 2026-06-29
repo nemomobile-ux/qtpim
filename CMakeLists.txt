@@ -11,8 +11,8 @@ include(CMakePackageConfigHelpers)
 
 set(CMAKE_INSTALL_PREFIX /usr)
 
-set(QT_MIN_VERSION "6.0.0")
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Sql Qml)
+set(QT_MIN_VERSION "6.8.0")
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Sql Qml CorePrivate)
 
 add_subdirectory(src)
 #add_subdirectory(tests)
