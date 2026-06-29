@@ -178,9 +178,10 @@ target_include_directories(${TARGET}
 target_link_libraries(${TARGET}
     PUBLIC
         Qt6::Core
-        Qt6::CorePrivate
         Qt6::Gui
         Qt6::Sql
+    PRIVATE
+        Qt6::CorePrivate
 )
 
 set(CONFIG_INSTALL_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/Qt6Organizer)

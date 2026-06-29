@@ -59,10 +59,11 @@ target_include_directories(${TARGET}
 target_link_libraries(${TARGET}
     PUBLIC
         Qt6::Core
-        Qt6::CorePrivate
         Qt6::Gui
         Qt6::Sql
         Qt6Versit
+    PRIVATE
+        Qt6::CorePrivate
 )
 
 install(TARGETS ${TARGET}
