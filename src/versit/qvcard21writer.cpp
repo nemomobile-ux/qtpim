@@ -230,8 +230,8 @@ bool QVCard21Writer::quotedPrintableEncode(QString& text)
     for (int i=0; i<text.length(); i++) {
         QChar current = text.at(i);
         if (shouldBeQuotedPrintableEncoded(current)) {
-            QString encodedStr(QString::fromLatin1("=%1").
-                               arg(current.unicode(), 2, 16, QLatin1Char('0')).toUpper());
+            QString hex = QString::number(current.unicode(), 16).toUpper().rightJustified(2, '0');
+            QString encodedStr = QString::fromLatin1("=%1").arg(hex);
             text.replace(i, 1, encodedStr);
             i += 2;
             encoded = true;
