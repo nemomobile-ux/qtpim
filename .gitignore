@@ -269,3 +269,5 @@ src/xml/lib/
 *.dep
 *.map
 work
+
+*.user

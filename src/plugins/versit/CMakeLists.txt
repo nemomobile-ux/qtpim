@@ -1,0 +1,2 @@
+add_subdirectory(backuphandler)
+add_subdirectory(vcardpreserver)
