@@ -244,7 +244,11 @@ void QContactManagerData::loadFactoriesMetadata()
     const auto pluginList = l->metaData();
     metaData.reserve(pluginList.size());
     for (const auto &plugin : pluginList) {
-        metaData.append(plugin.toCbor().toJsonObject());
+        QJsonObject object;
+        object.insert(QStringLiteral("IID"), plugin.value(QtPluginMetaDataKeys::IID).toJsonValue());
+        object.insert(QStringLiteral("className"), plugin.value(QtPluginMetaDataKeys::ClassName).toJsonValue());
+        object.insert(QStringLiteral("MetaData"), plugin.value(QtPluginMetaDataKeys::MetaData).toJsonValue());
+        metaData.append(object);
     }
 
     m_metaData = metaData;
